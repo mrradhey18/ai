@@ -156,7 +156,8 @@ async function init() {
         <button class="${isOn ? 'admin-btn-red' : 'admin-btn'}" id="subscription-btn">
           ${isOn ? 'Turn Off' : 'Turn On'}
         </button>
-      </div>`);
+      </div>
+      <div id="subscription-msg" style="font-size:13px;margin-top:8px;"></div>`);
     document.getElementById('subscription-btn').onclick = () => _setSubscription(!isOn);
   }
 
@@ -164,10 +165,16 @@ async function init() {
     const session = Auth.getSession();
     const slug = state.currentSlug;
     if (session?.role !== 'superadmin') return;
-    if (!session.githubToken) { _setStatus('❌ No GitHub token found.', true); return; }
-    if (!confirm(`Turn ${active ? 'ON' : 'OFF'} the review page for ${slug}?`)) return;
-
     const btn = document.getElementById('subscription-btn');
+    const msg = document.getElementById('subscription-msg');
+
+    if (!session.githubToken) { msg.textContent = '❌ No GitHub token. Log out and log in again.'; return; }
+    if (!btn.dataset.sure) {
+      btn.dataset.sure = '1';
+      btn.textContent = 'Click again to confirm';
+      return;
+    }
+
     btn.disabled = true;
     btn.textContent = 'Saving...';
 
@@ -197,10 +204,10 @@ async function init() {
         _renderProfileOverview(state.currentProfile);
         _renderSubscriptionToggle(state.currentProfile);
       }
-      _setStatus('✅ Saved. Live after your site redeploys.');
+      document.getElementById('subscription-msg').textContent = '✅ Saved to GitHub. Live after your site redeploys.';
     } catch (err) {
       console.error('[Admin] Subscription save failed:', err);
-      _setStatus(`❌ ${err.message}`, true);
+      msg.textContent = `❌ ${err.message}`;
       btn.disabled = false;
       btn.textContent = active ? 'Turn On' : 'Turn Off';
     }
