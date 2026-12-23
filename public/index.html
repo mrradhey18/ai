@@ -993,7 +993,34 @@ document.querySelectorAll('.emoji-opt').forEach(e => {
       });
     });
   </script>
+<!-- ── SUBSCRIPTION CHECK ── -->
+<script>
+(function () {
+  const NEXAFLOW_PHONE = "+919369699864";        // your number
+  const PAY_LINK = "razorpay.me/@nexaflow6165";  // your payment link
+  const realFetch = window.fetch;
 
+  window.fetch = async function (...args) {
+    const res = await realFetch.apply(this, args);
+    const url = String(args[0].url || args[0]);
+    if (!url.includes("profile.json")) return res;
+
+    const data = await res.clone().json().catch(() => null);
+    if (data?.business?.active !== false) return res;   // other clients: no change
+
+    const btn = "display:block;max-width:260px;margin:12px auto;padding:14px;" +
+                "border-radius:10px;text-decoration:none;font-weight:700;color:#fff;";
+    document.body.innerHTML = `
+      <div style="text-align:center;padding:100px 20px">
+        <h2>Subscription ended</h2>
+        <p>Please contact Nexaflow.</p>
+        <a href="${PAY_LINK}" style="${btn}background:#16a34a">Pay Now</a>
+        <a href="tel:${NEXAFLOW_PHONE}" style="${btn}background:#6366f1">Call Now</a>
+      </div>`;
+    return new Promise(() => {});   // stops the review tool here
+  };
+})();
+</script>
   <!-- ── ENGINE SCRIPTS (order is critical) ── -->
 <script src="js/utils.js?v=2"></script>
 <script src="js/languageEngine.js?v=2"></script>
