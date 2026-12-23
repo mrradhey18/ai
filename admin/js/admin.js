@@ -168,43 +168,37 @@ async function init() {
     const btn = document.getElementById('subscription-btn');
     const msg = document.getElementById('subscription-msg');
 
-    if (!session.githubToken) { msg.textContent = '❌ No GitHub token. Log out and log in again.'; return; }
     if (!btn.dataset.sure) {
       btn.dataset.sure = '1';
       btn.textContent = 'Click again to confirm';
       return;
     }
 
+    const adminKey = prompt('Enter admin key');
+    if (!adminKey) { msg.textContent = '❌ Admin key is required.'; return; }
+
     btn.disabled = true;
     btn.textContent = 'Saving...';
 
-    const apiUrl = `https://api.github.com/repos/mrradhey18/Smart-Review-System/contents/public/data/clients/${slug}/profile.json`;
-    const headers = { 'Authorization': `Bearer ${session.githubToken}`, 'Accept': 'application/vnd.github+json' };
-
     try {
-      const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
-      if (!getRes.ok) throw new Error(`Fetch failed: ${getRes.status}`);
-      const file = await getRes.json();
-      const profile = JSON.parse(decodeURIComponent(escape(atob(file.content.replace(/[\r\n]/g, '')))));
-      profile.business.active = active;
-
-      const putRes = await fetch(apiUrl, {
-        method: 'PUT',
-        headers: { ...headers, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: `Turn ${active ? 'on' : 'off'} ${slug}`,
-          content: btoa(unescape(encodeURIComponent(JSON.stringify(profile, null, 2)))),
-          sha: file.sha,
-        }),
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/toggle-client`, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_KEY,
+          'Authorization': `Bearer ${SUPABASE_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ slug, active, adminKey }),
       });
-      if (!putRes.ok) throw new Error(`Save failed: ${putRes.status}`);
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.message || `Failed: ${res.status}`);
 
       if (state.currentSlug === slug) {
         state.currentProfile.business.active = active;
         _renderProfileOverview(state.currentProfile);
         _renderSubscriptionToggle(state.currentProfile);
       }
-      document.getElementById('subscription-msg').textContent = '✅ Saved to GitHub. Live after your site redeploys.';
+      document.getElementById('subscription-msg').textContent = '✅ Saved. Live after your site redeploys.';
     } catch (err) {
       console.error('[Admin] Subscription save failed:', err);
       msg.textContent = `❌ ${err.message}`;
