@@ -6,6 +6,7 @@
   },
   "business": {
     "name": "32 Pearls Dental World",
+    "active": "false",
     "slug": "32-pearls-dental-world",
     "logoUrl": "../public/data/clients/32-pearls-dental-world/logo.png",
     "tagline": "Your Smile, Our Priority",
