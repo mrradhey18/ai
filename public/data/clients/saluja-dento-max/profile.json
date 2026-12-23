@@ -6,6 +6,7 @@
   },
   "business": {
     "name": "Saluja Dento Max Fac Centre",
+    "active": "True",
     "slug": "saluja-dento-max",
     "logoUrl": "../public/data/clients/saluja-dento-max/logo.png",
     "tagline": "Complete Dental & Maxillofacial Care — All Under One Roof",
