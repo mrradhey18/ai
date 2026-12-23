@@ -121,6 +121,7 @@ async function init() {
     state.currentSlug    = slug;
 
     _renderProfileOverview(profile);
+    _renderSubscriptionToggle(profile);
     _renderServices(profile);
     _renderPreviewServiceDropdown(profile); 
     _renderLanguageSliders(profile);
@@ -139,6 +140,70 @@ async function init() {
     if (slugEl) slugEl.textContent = profile.business.slug || '';
 
     console.log('[Admin] Profile loaded:', profile);
+  }
+
+  // Super admin only: turn a client's review page on or off
+  function _renderSubscriptionToggle(profile) {
+    if (Auth.getSession()?.role !== 'superadmin') return;
+    const el = document.getElementById('profile-overview');
+    if (!el) return;
+
+    const isOn = String(profile.business.active) !== 'false';
+    el.insertAdjacentHTML('beforeend', `
+      <div class="info-row">
+        <span class="info-label">Subscription</span>
+        <span class="info-val">${isOn ? '🟢 Active' : '🔴 Ended'}</span>
+        <button class="${isOn ? 'admin-btn-red' : 'admin-btn'}" id="subscription-btn">
+          ${isOn ? 'Turn Off' : 'Turn On'}
+        </button>
+      </div>`);
+    document.getElementById('subscription-btn').onclick = () => _setSubscription(!isOn);
+  }
+
+  async function _setSubscription(active) {
+    const session = Auth.getSession();
+    const slug = state.currentSlug;
+    if (session?.role !== 'superadmin') return;
+    if (!session.githubToken) { _setStatus('❌ No GitHub token found.', true); return; }
+    if (!confirm(`Turn ${active ? 'ON' : 'OFF'} the review page for ${slug}?`)) return;
+
+    const btn = document.getElementById('subscription-btn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const apiUrl = `https://api.github.com/repos/mrradhey18/Smart-Review-System/contents/public/data/clients/${slug}/profile.json`;
+    const headers = { 'Authorization': `Bearer ${session.githubToken}`, 'Accept': 'application/vnd.github+json' };
+
+    try {
+      const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
+      if (!getRes.ok) throw new Error(`Fetch failed: ${getRes.status}`);
+      const file = await getRes.json();
+      const profile = JSON.parse(decodeURIComponent(escape(atob(file.content.replace(/[\r\n]/g, '')))));
+      profile.business.active = active;
+
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: `Turn ${active ? 'on' : 'off'} ${slug}`,
+          content: btoa(unescape(encodeURIComponent(JSON.stringify(profile, null, 2)))),
+          sha: file.sha,
+        }),
+      });
+      if (!putRes.ok) throw new Error(`Save failed: ${putRes.status}`);
+
+      if (state.currentSlug === slug) {
+        state.currentProfile.business.active = active;
+        _renderProfileOverview(state.currentProfile);
+        _renderSubscriptionToggle(state.currentProfile);
+      }
+      _setStatus('✅ Saved. Live after your site redeploys.');
+    } catch (err) {
+      console.error('[Admin] Subscription save failed:', err);
+      _setStatus(`❌ ${err.message}`, true);
+      btn.disabled = false;
+      btn.textContent = active ? 'Turn On' : 'Turn Off';
+    }
   }
 
   // ─────────────────────────────────────────────
