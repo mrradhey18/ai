@@ -66,6 +66,12 @@ const App = (() => {
       return;
     }
 
+    // Subscription check: only clients marked "active": false are blocked
+    if (String(profile.business.active) === 'false') {
+      _showSubscriptionEnded();
+      return;
+    }
+
     // Store in state
     state.profile   = profile;
     state.googleUrl = profile.business.googleReviewUrl;
@@ -89,6 +95,21 @@ const App = (() => {
     _startServiceScreen();
 
     Utils.log('App: ready');
+  }
+
+  function _showSubscriptionEnded() {
+    const NEXAFLOW_PHONE = "+919369699864"; // your number
+    const PAY_LINK = "https://razorpay.me/@nexaflow6165"; // your payment link
+    const btn = 'display:block;max-width:260px;margin:12px auto;padding:14px;' +
+                'border-radius:10px;text-decoration:none;font-weight:700;color:#fff;';
+
+    document.body.innerHTML = `
+      <div style="text-align:center;padding:100px 20px">
+        <h2>Subscription ended</h2>
+        <p>Please contact Nexaflow.</p>
+        <a href="${PAY_LINK}" style="${btn}background:#16a34a">Pay Now</a>
+        <a href="tel:${NEXAFLOW_PHONE}" style="${btn}background:#6366f1">Call Now</a>
+      </div>`;
   }
 
   // ─────────────────────────────────────────────
